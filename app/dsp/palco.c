@@ -71,7 +71,7 @@ static const uint8_t CAP[NTYPE] = {NPV, NFV, 14, 12, 0, 16, 8};   /* amostra: 16
 
 const pkb_slot *pk_slot(int i) { return bank && (unsigned)i < NSLOT && bank->slot[i].type < NTYPE ? &bank->slot[i] : 0; }
 /* parametros editaveis: a copia em RAM de cada timbre calculado (palco.h) */
-static uint32_t ep_[NSLOT][PK_PRM_MAX / 4];
+static uint32_t ep_[NSLOT][PK_PRM_MAX / 4] POOL;
 static uint32_t ep_len(const pkb_slot *S)
 {
     static const uint8_t L[NTYPE] = {0, 156, 16, 16, 20, 0, 52};
