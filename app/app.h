@@ -18,8 +18,10 @@ void app_splash(void);
 #define APP_OVERLOAD                     /* o audio passou de 90 % do tempo: solta a nota mais fraca */
 void app_overload(void);
 
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PATCH, OBJ_NOBJ };   /* OBJ_PATCH: os sons editados pelo site (remoto.h) */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDA000u}
+#define APP_SYSEX
+int app_sysex(const uint8_t *p, uint32_t n);
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
@@ -31,4 +33,6 @@ void app_say(const char *a, const char *b);
 #ifdef PLAT_HOST
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+#define APP_HOST_CMD
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);
 #endif
