@@ -31,7 +31,7 @@
   }
 
   /* ---------------------------------------------------------------- conexao */
-  const NOME = /stage ?37|fm-?1/i;
+  const NOME = /stage ?37|fm-?1|erik ?37/i;      /* ERIK37: o macOS guarda o nome do firmware que o aparelho tinha antes */
   function tela() {
     const on = f.pronto, c = $('conexao');
     c.dataset.e = on ? (demo ? 'demo' : 'on') : 'off';
