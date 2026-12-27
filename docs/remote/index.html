@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060908">
+<title>Stage 37 Remote</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <button id="conexao" class="conexao" data-e="off"><i></i><span>Conectar</span></button>
+  <div class="medidas" id="medidas" hidden><span>CPU <b id="m_cpu">0</b>%</span><span>Notas <b id="m_notas">0</b></span></div>
+  <div class="trilho">
+    <button id="cena_ant" aria-label="Cena anterior">‹</button>
+    <button id="cena_atual" class="cenaatual"><small>Cena</small><b>Nenhuma</b></button>
+    <button id="cena_prox" aria-label="Próxima cena">›</button>
+  </div>
+  <button id="silencio" class="silencio">Silenciar</button>
+</header>
+<nav id="abas">
+  <button data-aba="palco">Palco</button>
+  <button data-aba="cenas">Cenas</button>
+  <button data-aba="editar">Editar som</button>
+  <button data-aba="banco">Banco</button>
+  <button data-aba="ajustes">Ajustes</button>
+</nav>
+<main>
+  <section id="palco">
+    <div class="timbres">
+      <div class="faixa"><h2>Timbre</h2><div id="pads" class="pads"></div></div>
+      <div class="faixa"><h2>Camada</h2><div id="camadas" class="pads camadas"></div></div>
+    </div>
+    <div class="mesa">
+      <div class="grupo" id="g1"><h2>Timbre <b id="n1"></b></h2><div class="faders" id="f1"></div></div>
+      <div class="grupo" id="g2"><h2>Camada <b id="n2"></b></h2><div class="faders" id="f2"></div></div>
+      <div class="grupo" id="g3"><h2>Geral</h2><div class="faders" id="f3"></div></div>
+    </div>
+    <div class="passos" id="passos"></div>
+  </section>
+  <section id="cenas" hidden>
+    <div class="barra">
+      <button id="cena_nova" class="cheio">Guardar cena atual</button>
+      <button id="cena_ordem">Organizar</button>
+      <span class="espaco"></span>
+      <button id="cena_exporta">Salvar cópia</button>
+      <button id="cena_importa">Abrir cópia</button>
+      <input type="file" id="cena_arq" accept=".json,application/json" hidden>
+    </div>
+    <div id="lista" class="lista"></div>
+  </section>
+  <section id="editar" hidden>
+    <div class="barra" id="ed_pads"></div>
+    <div id="ed_corpo"></div>
+    <div id="teclas" class="teclas"></div>
+  </section>
+  <section id="banco" hidden>
+    <h2>Os 8 timbres do FM-1</h2>
+    <div id="bk_lista" class="bklista"></div>
+    <p>Para trocar quais são os 8 timbres, abra o montador. Ele grava pelo mesmo cabo USB, precisa de internet e deixa o FM-1 sem som durante a gravação. Faça isso em casa, não perto de uma apresentação.</p>
+    <p>Trocar o banco descarta os sons editados que estão guardados no FM-1. Suas cenas continuam no tablet e procuram os timbres pelo nome.</p>
+    <div class="barra"><button id="bk_abre" class="cheio">Abrir o montador</button></div>
+  </section>
+  <section id="ajustes" hidden></section>
+</main>
+<div id="vazio" class="vazio">
+  <div>
+    <h1>Stage 37 <b>Remote</b></h1>
+    <p id="vz_txt">Ligue o FM-1 ao tablet pelo cabo USB e toque em Conectar.</p>
+    <button id="vz_liga" class="cheio grande">Conectar por USB</button>
+    <button id="vz_demo" class="grande">Ver demonstração</button>
+    <button id="vz_instala" class="grande" hidden>Instalar o firmware</button>
+  </div>
+</div>
+<dialog id="dlg"><form method="dialog"><h2 id="dlg_t"></h2><input id="dlg_i" maxlength="40" autocomplete="off"><div class="barra"><button value="nao">Cancelar</button><button value="sim" class="cheio" id="dlg_s">Guardar</button></div></form></dialog>
+<div id="aviso" role="status"><span></span><button hidden>Desfazer</button></div>
+<script src="fm1.js"></script>
+<script src="demo.js"></script>
+<script src="controles.js"></script>
+<script src="editores.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
