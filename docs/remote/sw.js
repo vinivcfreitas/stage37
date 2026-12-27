@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Sem internet o site abre igual: tudo fica guardado no tablet. Com internet, busca a versao nova por tras e ela vale na proxima vez. */
-const CACHE = 's37r-1';
+const CACHE = 's37r-2';
 const ARQ = ['./', 'index.html', 'estilo.css', 'fm1.js', 'demo.js', 'controles.js', 'editores.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'BarlowSemiCondensed-Medium.ttf', 'BarlowSemiCondensed-SemiBold.ttf', 'BarlowSemiCondensed-Bold.ttf'];
 const baixa = async () => {                  /* a versao nova entra inteira ou nao entra */
-  const r = await Promise.all(ARQ.map((a) => fetch(a, { cache: 'no-cache' })));
-  if (r.some((x) => !x.ok)) throw new Error('incompleto');
+  const r = await Promise.all(ARQ.map(async (a) => {      /* le cada um ate o fim: resposta parada segura a conexao e trava as outras */
+    const x = await fetch(a, { cache: 'no-cache' });
+    if (!x.ok) throw new Error('incompleto');
+    return new Response(await x.arrayBuffer(), { headers: { 'content-type': x.headers.get('content-type') || 'application/octet-stream' } });
+  }));
   const c = await caches.open(CACHE);
   await Promise.all(r.map((x, i) => c.put(ARQ[i], x)));
 };
