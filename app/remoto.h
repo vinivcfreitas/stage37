@@ -27,7 +27,7 @@ typedef struct {
     uint8_t has, rsv[3];
     uint8_t prm[NSLOT][PK_PRM_MAX];
 } patch_t;
-static patch_t pat;
+static patch_t pat PLAT_POOL;                /* (a RAM comum ja esta quase cheia na versao completa) */
 static uint8_t pat_dirty;                    /* pads com som editado e ainda nao guardado */
 static struct {
     uint8_t on, last[RM_NST];
@@ -49,7 +49,7 @@ static void rm_boot(void)                    /* depois de pk_bank: as edicoes gu
 }
 static void rm_send(uint32_t seq, uint32_t op, const uint8_t *d, uint32_t n)
 {
-    static uint8_t f[7u + 2u * PK_PRM_MAX + 16u];
+    static uint8_t f[7u + 2u * PK_PRM_MAX + 16u] PLAT_POOL;
     uint32_t i;
     f[0] = 0xF0, f[1] = 0x7D, f[2] = 0x53, f[3] = 0x37, f[4] = (uint8_t)seq, f[5] = (uint8_t)(op | 0x40u);
     for (i = 0; i < n && i < sizeof f - 7u; i++)
@@ -179,7 +179,7 @@ static int rm_action(uint32_t a, int s)
 }
 int app_sysex(const uint8_t *p, uint32_t n)
 {
-    static uint8_t b[2u * PK_PRM_MAX + 16u];
+    static uint8_t b[2u * PK_PRM_MAX + 16u] PLAT_POOL;
     uint32_t seq, op, i, k = 0;
     if (n < 5u || p[0] != 0x7Du || p[1] != 0x53u || p[2] != 0x37u)
         return 0;
