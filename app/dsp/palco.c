@@ -70,6 +70,18 @@ static const float SEND[NTYPE] = {0.55f, 0.75f, 0.60f, 1.15f, 0.45f, 0.70f, 0.50
 static const uint8_t CAP[NTYPE] = {NPV, NFV, 14, 12, 0, 16, 8};   /* amostra: 16 notas; as camadas dividem as NSV leituras */
 
 const pkb_slot *pk_slot(int i) { return bank && (unsigned)i < NSLOT && bank->slot[i].type < NTYPE ? &bank->slot[i] : 0; }
+/* parametros editaveis: a copia em RAM de cada timbre calculado (palco.h) */
+static uint32_t ep_[NSLOT][PK_PRM_MAX / 4];
+static uint32_t ep_len(const pkb_slot *S)
+{
+    static const uint8_t L[NTYPE] = {0, 156, 16, 16, 20, 0, 52};
+    return S && S->len >= L[S->type] ? L[S->type] : 0;
+}
+static const void *prm_of(int s)             /* os dados do timbre: a copia em RAM ou, sem ela, o banco */
+{
+    const pkb_slot *S = &bank->slot[s];
+    return ep_len(S) ? (const void *)ep_[s] : (const void *)((const uint8_t *)bank + S->off);
+}
 static int type_of(int part)
 {
     const pkb_slot *s = pk_slot(part_[part].slot);
@@ -984,7 +996,7 @@ static void start(int part, int note, int vel)
             rhodes_on(pn, vel);
         return;
     }
-    if (type == T_SYNTH && ((const uint8_t *)bank + S->off)[44]) {
+    if (type == T_SYNTH && ((const uint8_t *)prm_of(part_[part].slot))[44]) {
         for (i = 0; i < NV; i++)
             if (v_[i].on && v_[i].type == T_SYNTH && v_[i].part == part) {
                 if (v_[i].rel) {
@@ -1053,7 +1065,7 @@ static void start(int part, int note, int vel)
     v->lev = 1.0f;
     v->f = hz((float)pn);
     v->sg = SGT[type];
-    v->prm = (const uint8_t *)bank + S->off;
+    v->prm = prm_of(v->ts);
     if (type == T_PIANO) {
         v->slot = (int8_t)take(pv_used, NPV);
         piano_start(v);
@@ -1162,9 +1174,9 @@ void pk_part(int p, int slot)
         organ_keys();
     }
     if (S && S->type == T_ORGAN && !(type_of(!p) == T_ORGAN && og.part == !p))   /* um orgao so: o primeiro fica */
-        organ_set((const pkb_organ *)((const uint8_t *)bank + S->off), p, slot);
+        organ_set((const pkb_organ *)prm_of(slot), p, slot);
     if (S && S->type == T_RHODES && !(type_of(!p) == T_RHODES && re.part == !p))
-        rhodes_set((const pkb_rhodes *)((const uint8_t *)bank + S->off), p, slot);
+        rhodes_set((const pkb_rhodes *)prm_of(slot), p, slot);
 }
 void pk_part_oct(int p, int s) { part_[p].semis = s; }   /* vale para as proximas notas; as que soam continuam */
 void pk_level(int p, float g) { part_[p].levt = g; }
@@ -1247,7 +1259,108 @@ int pk_bank(const void *b)
         if (h->slot[i].type < NTYPE && (h->slot[i].off > h->size || h->slot[i].len > h->size - h->slot[i].off))
             return -1;
     bank = h;
+    for (i = 0; i < NSLOT; i++) {
+        const uint8_t *q = pk_prm(i, 1);
+        uint32_t k, n = pk_prm_len(i);
+        for (k = 0; k < n; k++)
+            ((uint8_t *)ep_[i])[k] = q[k];
+    }
     return 0;
+}
+uint32_t pk_prm_len(int s) { return ep_len(pk_slot(s)); }
+const uint8_t *pk_prm(int s, int fab)
+{
+    if (!pk_prm_len(s))
+        return 0;
+    return fab ? (const uint8_t *)bank + bank->slot[s].off : (const uint8_t *)ep_[s];
+}
+static int in_f(const uint8_t *p, float lo, float hi)    /* um float dentro da faixa (e nao NaN nem infinito) */
+{
+    union { uint8_t b[4]; uint32_t u; float f; } x;
+    x.b[0] = p[0], x.b[1] = p[1], x.b[2] = p[2], x.b[3] = p[3];
+    return (x.u >> 23 & 255u) != 255u && x.f >= lo && x.f <= hi;
+}
+static int prm_ok(int type, const uint8_t *p)            /* o que chega pela USB nunca pode travar o motor */
+{
+    static const uint8_t OP[21] = {99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14};
+    static const uint8_t GL[19] = {99, 99, 99, 99, 99, 99, 99, 99, 31, 7, 1, 99, 99, 99, 99, 1, 5, 7, 48};
+    int i;
+    switch (type) {
+    case T_FM:
+        for (i = 0; i < 126; i++)
+            if (p[i] > OP[i % 21]) return 0;
+        for (i = 0; i < 19; i++)
+            if (p[126 + i] > GL[i]) return 0;
+        return 1;
+    case T_RHODES:
+        for (i = 1; i < 7; i++)
+            if (p[i] > 127) return 0;
+        return p[0] <= 3;
+    case T_STRINGS: return in_f(p, 0.02f, 20.0f) && in_f(p + 4, 0.05f, 20.0f) && in_f(p + 8, 0.0f, 10.0f) && in_f(p + 12, -4.0f, 4.0f);
+    case T_ORGAN:
+        for (i = 0; i < 9; i++)
+            if (p[i] > 8) return 0;
+        return p[9] <= 3 && p[10] <= 6 && p[11] <= 3 && in_f(p + 12, 0.0f, 4.0f) && in_f(p + 16, 0.0f, 4.0f);
+    case T_SYNTH:
+        for (i = 0; i < FY_PSIZE; i++)
+            if (p[i] > 127 && i != 48 && i != 49 && i != 51) return 0;
+        return p[0] < 6 && p[1] < 6 && p[2] < 6 && p[3] < 7 && p[4] < 7 && p[5] < 7 && (int8_t)p[48] >= -4 && (int8_t)p[48] <= 4;
+    }
+    return 0;
+}
+int pk_prm_set(int s, uint32_t off, const uint8_t *d, uint32_t n)
+{
+    uint32_t t[PK_PRM_MAX / 4], len = pk_prm_len(s), i;
+    if (!len || !n || off >= len || n > len - off)
+        return -1;
+    for (i = 0; i < len / 4; i++)
+        t[i] = ep_[s][i];
+    for (i = 0; i < n; i++)
+        ((uint8_t *)t)[off + i] = d[i];
+    if (!prm_ok(bank->slot[s].type, (const uint8_t *)t))
+        return -1;
+    for (i = off / 4; i <= (off + n - 1) / 4; i++)       /* por palavra: o audio nunca le meio float */
+        *(volatile uint32_t *)&ep_[s][i] = t[i];
+    return 0;
+}
+void pk_prm_apply(int s)
+{
+    int i, k;
+    if (!pk_prm_len(s))
+        return;
+    if (og.reg == (const pkb_organ *)ep_[s])
+        organ_set(og.reg, og.part, og.ts);
+    if (re.prm == (const pkb_rhodes *)ep_[s])
+        fd_set(re.prm, tone_[re.ts]);
+    if (bank->slot[s].type == T_STRINGS)
+        for (i = 0; i < NV; i++)
+            if (v_[i].on && v_[i].type == T_STRINGS && v_[i].ts == s)
+                for (k = 0; k < 4; k++)
+                    v_[i].x[k] = ((const float *)ep_[s])[k];
+}
+uint32_t pk_bank_sig(void)
+{
+    uint32_t h = 2166136261u, i, s;
+    const uint8_t *p = (const uint8_t *)bank;
+    if (!bank)
+        return 0;
+    for (i = 0; i < sizeof *bank; i++)
+        h = (h ^ p[i]) * 16777619u;
+    for (s = 0; s < NSLOT; s++)
+        for (i = 0, p = pk_prm((int)s, 1); i < pk_prm_len((int)s); i++)
+            h = (h ^ p[i]) * 16777619u;
+    return h;
+}
+int pk_parts_built(void)
+{
+    int n = 0;
+#ifndef PK_NO_ORGAN
+    n |= 1;
+#endif
+#ifndef PK_NO_RHODES
+    n |= 2;
+#endif
+    return n;
 }
 
 const uint8_t *pk_ctlmap(void)
