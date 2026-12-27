@@ -24,3 +24,16 @@ pedal e rodas.
 Nao tem modo controlador (precisa de pads e faders). Compilacao: GitHub Actions, `.github/workflows/fm1.yml`
 (`sim/compila_fm1.py --sem-rhodes`: sem o piano eletrico, para o firmware e o banco caberem nos 581 KB do FM-1).
 Faca backup do FM-1 antes de instalar.
+
+## Stage 37 Remote: o FM-1 controlado por um tablet
+
+`docs/remote/` e um site que se instala no tablet Android (Chrome) e controla o FM-1 ao vivo pelo cabo USB, tambem sem
+internet: timbre, camada, volumes, cutoff, reverb, efeito, release, oitavas, tom, Leslie, volume geral, toque e sala do
+reverb (os dois ultimos nao tem botao no FM-1), cenas por musica e a edicao dos sons por dentro (orgao, strings, DX,
+synth e piano eletrico). O que se mexe no aparelho aparece no tablet.
+
+- Precisa deste firmware (`app/remoto.h` descreve o protocolo, por SysEx). O volume geral mandado pelo tablet vale ate
+  girar o MASTER. No iPad nao funciona: o navegador dele nao tem MIDI.
+- Sons editados ficam guardados no FM-1 (OBJ_PATCH) ate trocar o banco; as cenas ficam no tablet e levam os sons editados.
+- Testes, sem aparelho: `./sim_fm1.sh && node sim/testa_remoto.js` (o protocolo contra o firmware no simulador) e
+  `node sim/ponte.js`, que abre o site ligado ao simulador em http://localhost:8137/remote/?ponte
