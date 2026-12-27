@@ -44,7 +44,7 @@ jobs:
           cp app/build/stage37-1.0-fm1.fwsc compara-basico.fwsc
           python3 sim/compila_fm1.py --sem-banco --sem-rhodes 2>&1 | tail -1; cp app/build/stage37.bin docs/fw/fm1/sem-rhodes.bin
           python3 sim/compila_fm1.py --sem-banco --sem-orgao 2>&1 | tail -1; cp app/build/stage37.bin docs/fw/fm1/sem-orgao.bin
-          python3 sim/compila_fm1.py --sem-banco 2>&1 | tail -1; cp app/build/stage37.bin docs/fw/fm1/completo.bin
+          python3 sim/compila_fm1.py --sem-banco 2>&1 | tail -12; cp app/build/stage37.bin docs/fw/fm1/completo.bin
           ls -l docs/fw/fm1
       - name: Conferir o pacote do site contra o de Python
         continue-on-error: true
