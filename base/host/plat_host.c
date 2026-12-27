@@ -462,7 +462,15 @@ int plat_data_write(uint32_t off, const void *src, uint32_t n)
         data_area[off - PLAT_DATA_LO + i] &= ((const uint8_t *)src)[i];
     return 0;
 }
-void plat_sysex_send(const uint8_t *frame, uint32_t n) { (void)frame, (void)n; }
+void plat_sysex_send(const uint8_t *frame, uint32_t n)    /* to stdout, for a script or a bridge that reads it */
+{
+    uint32_t i;
+    printf("sysex: ");
+    for (i = 0; i < n; i++)
+        printf("%02X", frame[i]);
+    printf("\n");
+    fflush(stdout);
+}
 
 /* flash: one buffer per object, kept across a simulated reboot */
 static uint8_t store[OBJ_NOBJ][PLAT_STORE_MAX];

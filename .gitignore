@@ -8,6 +8,7 @@
 !/README.md
 !/fmhub.json
 !/sim.sh
+!/sim_fm1.sh
 !/montar.sh
 !/baixar.py
 !/app/
@@ -31,6 +32,9 @@
 !/sim/piano.bin
 !/sim/piano_leve.bin
 !/sim/t[0-9]*.txt
+!/sim/fm1_sim.js
+!/sim/ponte.js
+!/sim/testa_remoto.js
 __pycache__/
 *.pyc
 *.exe

@@ -59,6 +59,9 @@ typedef struct {
 } settings_t;
 static settings_t set;
 static uint8_t set_dirty;
+#if !BOARD_SMK37
+static void rm_boot(void);                   /* o controle pelo tablet (remoto.h) */
+#endif
 static uint32_t set_at;
 
 static const char *const FXN[7] = {"EFEITO", "CHORUS", "TREMOLO", "LESLIE", "ABERTURA", "AMBIENTE", "SHIMMER"};
@@ -177,7 +180,7 @@ static void changed(void)
 }
 
 /* --------------------------------------- do laco principal para o audio */
-enum { EV_MAIN, EV_LAYER, EV_LOCT, EV_OFF, EV_MOCT };
+enum { EV_MAIN, EV_LAYER, EV_LOCT, EV_OFF, EV_MOCT, EV_PRM };
 #define EVQ 32u
 static volatile uint32_t evq[EVQ], evq_w, evq_r;
 static void ev_put(uint32_t type, uint32_t v)
@@ -188,6 +191,10 @@ static void ev_put(uint32_t type, uint32_t v)
         evq_w = w + 1u;
     }
 }
+
+/* o volume geral mandado pelo site do tablet (0..100; -1: quem manda e o botao MASTER) e onde o botao estava */
+static volatile int master_ov = -1;
+static int master_ref;
 
 /* ----------------------------------------------------------------- audio */
 static struct {
@@ -327,6 +334,7 @@ static void events_poll(void)
         case EV_LOCT: pk_part_oct(1, (v - 2) * 12); break;
         case EV_MOCT: pk_part_oct(0, (v - 2) * 12); break;
         case EV_OFF: pk_all_off(); break;
+        case EV_PRM: pk_prm_apply(v); break;
         }
     }
 }
@@ -338,7 +346,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     float g = master_g * 8300000.0f;
     (void)master_q12;
 #else
-    float g = (float)master_q12 * (1.0f / 4096.0f) * 6600000.0f;   /* no FM-1 o MASTER do aparelho e o volume geral */
+    int ov = master_ov;
+    float g = (ov < 0 ? (float)master_q12 * (1.0f / 4096.0f) : (float)(ov * ov) * 1e-4f) * 6600000.0f;   /* no FM-1 o MASTER do aparelho e o volume geral */
 #endif
     for (s = 0; s + PK_BLK <= n; s += PK_BLK) {
         int sus;
@@ -389,6 +398,9 @@ void app_init(void)
 #endif
         pk_bank(BANCO_PADRAO);
     ctl_load();
+#if !BOARD_SMK37
+    rm_boot();
+#endif
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || !settings_ok())
         settings_defaults();
 #if !BOARD_SMK37
@@ -1039,6 +1051,15 @@ static void save_timbre(void)                /* SAVE: guarda os ajustes do timbr
     changed();
     app_say("TIMBRE", "AJUSTES SALVOS");
 }
+static void reset_timbre(void)               /* o timbre principal volta ao padrao de fabrica */
+{
+    set.has &= (uint8_t)~(1u << set.main);
+    slot_load(set.main, 0);
+    ev_put(EV_MOCT, (uint32_t)(set.moct + 2));
+    changed();
+    ui.head = ui.cards = ui.knobs = 1;
+    app_say("TIMBRE", "PADR\xC3O DE F\xC1" "BRICA");
+}
 static void mix_step(uint8_t *v, int e, const char *name)
 {
     step(v, e);
@@ -1096,12 +1117,7 @@ static void input(void)
             ui.rst_t = plat_ms() | 1u, ui.rst_done = 0;
         else if (!ui.rst_done && plat_ms() - ui.rst_t >= 3000u) {
             ui.rst_done = 1;
-            set.has &= (uint8_t)~(1u << set.main);
-            slot_load(set.main, 0);
-            ev_put(EV_MOCT, (uint32_t)(set.moct + 2));
-            changed();
-            ui.head = ui.cards = ui.knobs = 1;
-            app_say("TIMBRE", "PADR\xC3O DE F\xC1" "BRICA");
+            reset_timbre();
         }
     } else {
         ui.rst_t = 0;
@@ -1153,6 +1169,14 @@ static int quant(float m, int n)             /* medidor em dB: 48 dB na barra */
     float d = m > 0.003f ? (20.0f * 0.30103f * fm_log2f(m) + 50.0f) / 48.0f * (float)n : 0.0f;
     return clamp((int32_t)d, 0, n);
 }
+#if !BOARD_SMK37
+#include "remoto.h"
+#else
+int app_sysex(const uint8_t *p, uint32_t n) { (void)p, (void)n; return 0; }
+#ifdef PLAT_HOST
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d) { (void)cmd, (void)a, (void)b, (void)c, (void)d; return 0; }
+#endif
+#endif
 void app_frame(void)
 {
     uint32_t now = plat_ms();
@@ -1194,6 +1218,9 @@ void app_frame(void)
     }
     if (ui.knobs) ui.knobs = 0, draw_knobs();
     pk_load((int)plat_cpu_pct());
+#if !BOARD_SMK37
+    rm_frame();
+#endif
     if (set_dirty && now - set_at > 3000u && pk_voices() == 0) {   /* guarda sozinho, com o teclado em silencio */
         set_dirty = 0;
         if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) != 0)

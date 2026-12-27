@@ -432,5 +432,9 @@
 <script src="fwpkg.js?v=1284"></script>
 <script src="motor.js?v=1284"></script>
 <script src="app.js?v=1284"></script>
+<script>
+  /* aberto pelo Stage 37 Remote (o site do tablet): um caminho de volta */
+  if (location.search === '?remoto') { const a = document.createElement('a'); a.href = 'remote/'; a.textContent = '‹ Voltar ao Remote'; a.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;background:#2ee670;color:#04130a;font-weight:600;padding:14px 18px;border-radius:10px;text-decoration:none'; document.body.append(a); }
+</script>
 </body>
 </html>

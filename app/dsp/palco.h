@@ -51,6 +51,15 @@ typedef struct {
 
 void pk_init(void);
 int pk_bank(const void *bank);               /* 0: aceito */
+/* Os parametros de um timbre calculado (DX, piano eletrico, strings, orgao, synth) ficam numa copia em RAM, que o site
+ * do tablet muda com o som tocando. Piano e amostras nao tem: tamanho 0. */
+#define PK_PRM_MAX 156
+uint32_t pk_prm_len(int slot);
+const uint8_t *pk_prm(int slot, int fabrica);   /* a copia em uso, ou (fabrica) o que veio no banco; 0: nao tem */
+int pk_prm_set(int slot, uint32_t off, const uint8_t *d, uint32_t n);   /* 0: aceito (fora da faixa: nada muda) */
+void pk_prm_apply(int slot);                 /* no audio, depois de mudar: o que ja soa acompanha, quando o motor permite */
+uint32_t pk_bank_sig(void);                  /* identifica o banco instalado */
+int pk_parts_built(void);                    /* bit 0: tem o orgao; bit 1: tem o piano eletrico */
 const pkb_slot *pk_slot(int i);              /* 0: vazio */
 void pk_part(int part, int slot);            /* parte 0 principal, 1 camada (S_OFF: desligada) */
 void pk_part_oct(int part, int semis);
